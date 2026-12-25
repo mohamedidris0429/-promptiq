@@ -1,0 +1,28 @@
+{
+  "name": "promptiq",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PROMPTIQ – Intelligent AI Prompt Generator & Voice Assistant",
+  "type": "module",
+  "workspaces": ["client"],
+  "scripts": {
+    "dev": "concurrently -k -n server,client -c cyan,magenta \"node --watch server/index.js\" \"npm --workspace client run dev\"",
+    "dev:server": "node --watch server/index.js",
+    "dev:client": "npm --workspace client run dev",
+    "build": "npm --workspace client run build",
+    "start": "node server/index.js",
+    "typecheck": "npm --workspace client run typecheck"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.0.0",
+    "helmet": "^8.1.0",
+    "multer": "^2.0.0"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}
