@@ -145,6 +145,10 @@ npm run typecheck
 - The APK loads the hosted web site. Site updates apply without rebuilding the APK.
 - For GitHub release, upload `release/apk.zip` (contains only the APK).
 
+## License
+
+MIT License. See [LICENSE](LICENSE) for details.
+
 ## Notes
 
 - Cloud Functions need a Blaze plan. This project uses free-plan static hosting.
