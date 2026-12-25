@@ -1,10 +1,12 @@
 <div align="center">
 
+<img src="docs/screenshot-home.png" alt="PROMPTIQ Dashboard" width="100%">
+
 # ⚡ PROMPTIQ
 
-### AI Prompt Studio — Build. Test. Ship.
+### AI Prompt Studio — *Think · Plan · Build*
 
-**Write better prompts. Build full projects. Ship faster.**
+**One idea. One sentence. A complete project.**
 
 [![Live Demo](https://img.shields.io/badge/🚀_Live_Demo-Visit_Now-2ea44f?style=for-the-badge)](https://promptiq-ai-studio.web.app)
 [![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
@@ -19,15 +21,20 @@
 
 ## 🌐 Live Demo
 
-> **Try it now:** [https://promptiq-ai-studio.web.app](https://promptiq-ai-studio.web.app)
+> **Try it now — no install needed:** [https://promptiq-ai-studio.web.app](https://promptiq-ai-studio.web.app)
 
-Sign in with Google, or jump straight in with **Demo Mode** — no account needed.
+Sign in with Google, or jump straight in with **Demo Mode**. Your data stays in your browser.
 
 ---
 
 ## ✨ What is PROMPTIQ?
 
-PROMPTIQ is a **full-stack AI prompt studio**. It gives you one clean workspace to write, refine, and run prompts against AI models, save your best work, and even turn a plain-English idea into a complete project.
+PROMPTIQ is a **full-stack AI prompt studio**. It gives you one clean workspace to:
+
+- 📝 **Write** and refine prompts with a rich editor
+- 🤖 **Run** prompts against AI models and see results instantly
+- 💾 **Save** your best work in a searchable library
+- 🏗️ **Build** complete projects from a single sentence
 
 It runs on the **web** and as an **Android app** — same experience, everywhere.
 
@@ -55,7 +62,7 @@ Describe a project in plain words. The app plans the steps and builds the code f
 <td width="50%">
 
 ### 🧭 Project Architect
-Design the structure before you build. Break big ideas into small, clear tasks.
+Design the structure before you build. Break big ideas into small, clear tasks. **34 structured sections** with consistency validation.
 
 ### 🗓️ Project Planner
 Plan features and milestones. Track progress of every task.
@@ -71,7 +78,7 @@ Talk to the assistant with your voice. Get spoken replies back.
 </table>
 
 ### 🔌 Plugins
-- **9 built-in plugins** (off by default — turn on what you need)
+- **9 built-in plugins** — off by default, turn on what you need
 - **Create your own custom plugins**
 - Saved in your browser — no server needed
 
@@ -92,6 +99,33 @@ In-app guides and tips for writing better prompts.
 |------|--------------|
 | **Google Sign-In** | Firebase Auth — works on web and Android |
 | **Demo Mode** | No account needed — data stays in your browser |
+
+---
+
+## 🏛️ Architecture
+
+```
+┌─────────────────────────────────────────────────────┐
+│                    PROMPTIQ                         │
+├─────────────────────────────────────────────────────┤
+│                                                     │
+│  ┌──────────┐    ┌──────────┐    ┌──────────────┐ │
+│  │  React   │───▶│ Express  │───▶│   SQLite     │ │
+│  │  (Vite)  │    │  Server  │    │  Database    │ │
+│  └──────────┘    └──────────┘    └──────────────┘ │
+│       │                                               │
+│       │         ┌──────────┐                          │
+│       └────────▶│ Firebase │                          │
+│                 │  Auth    │                          │
+│                 └──────────┘                          │
+│                                                     │
+│  ┌──────────────────────────────────────────────┐    │
+│  │  Capacitor (Android WebView)                 │    │
+│  │  Loads remote hosted site                    │    │
+│  └──────────────────────────────────────────────┘    │
+│                                                     │
+└─────────────────────────────────────────────────────┘
+```
 
 ---
 
@@ -121,6 +155,7 @@ PROMPTIQ/
 ├── functions/       ☁️  Firebase Cloud Functions wrapper
 ├── scripts/         🔧 Build & deploy helpers
 ├── data/            🗄️  SQLite database (not committed)
+├── docs/            📸 Screenshots & assets
 └── release/         📦 Web + APK zip files (not committed)
 ```
 
@@ -181,6 +216,31 @@ npm run typecheck
 
 ---
 
+## 🗺️ Roadmap
+
+- [ ] Native Google Sign-In plugin for Android
+- [ ] Dark mode toggle
+- [ ] Prompt versioning & history diff
+- [ ] Collaborative workspaces
+- [ ] Export prompts to PDF / Markdown
+- [ ] Offline support (PWA)
+
+---
+
+## 🤝 Contributing
+
+Contributions are welcome! Here's how:
+
+1. **Fork** the repository
+2. **Create** a feature branch (`git checkout -b feature/amazing-feature`)
+3. **Commit** your changes (`git commit -m 'Add amazing feature'`)
+4. **Push** to the branch (`git push origin feature/amazing-feature`)
+5. **Open** a Pull Request
+
+Please make sure your code passes `npm run typecheck` and `npm run build` before submitting.
+
+---
+
 ## 📝 Notes
 
 - Cloud Functions need a Blaze plan. This project uses **free-plan static hosting**.
@@ -201,5 +261,7 @@ MIT License. See [LICENSE](LICENSE) for details.
 **Built with ❤️ by [Mohamed Idris](https://github.com/mohamedidris0429)**
 
 ⭐ Star this repo if you find it useful!
+
+[🌐 Live Demo](https://promptiq-ai-studio.web.app) · [📦 GitHub](https://github.com/mohamedidris0429/-promptiq) · [🐛 Issues](https://github.com/mohamedidris0429/-promptiq/issues)
 
 </div>
