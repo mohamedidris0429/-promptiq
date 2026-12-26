@@ -11,14 +11,8 @@ import ImageAnalyzer from './pages/ImageAnalyzer';
 import { ProjectPlannerPage } from './pages/ProjectPlanner';
 import ResearchPage from './pages/Research';
 import PromptsLibrary from './pages/PromptsLibrary';
-import ApiSettings, { DemoSettings } from './pages/ApiSettings';
-import { useApp } from './context/AppContext';
+import ApiSettings from './pages/ApiSettings';
 import Help from './pages/Help';
-
-function SettingsRoute() {
-  const { staticPreview } = useApp();
-  return staticPreview ? <DemoSettings /> : <ApiSettings />;
-}
 
 export default function App() {
   return (
@@ -37,7 +31,7 @@ export default function App() {
         <Route path="/research" element={<ResearchPage />} />
         <Route path="/history" element={<PromptsLibrary filter="history" />} />
         <Route path="/saved" element={<PromptsLibrary filter="saved" />} />
-        <Route path="/settings" element={<SettingsRoute />} />
+        <Route path="/settings" element={<ApiSettings />} />
         <Route path="/help" element={<Help />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError, type Preferences, type StatusResponse } from '../lib/api';
+import { isLocalMode } from '../lib/localApi';
 
 export interface Toast { id: number; kind: 'success' | 'error' | 'info'; text: string }
 
@@ -7,6 +8,8 @@ interface AppContextValue {
   status: StatusResponse | null;
   prefs: Preferences | null;
   staticPreview: boolean;
+  /** True when the static site has a provider connected in this browser. */
+  browserAI: boolean;
   refreshStatus: () => Promise<StatusResponse | null>;
   savePrefs: (patch: Partial<Preferences>) => Promise<void>;
   toast: (text: string, kind?: Toast['kind']) => void;
@@ -26,6 +29,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<StatusResponse | null>(null);
   const [prefs, setPrefs] = useState<Preferences | null>(null);
   const [staticPreview, setStaticPreview] = useState(false);
+  const [browserAI, setBrowserAI] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const idRef = useRef(1);
 
@@ -40,7 +44,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const refreshStatus = useCallback(async () => {
     try {
       const s = await api.get<StatusResponse>('/ai/status');
-      setStaticPreview(false);
+      const local = isLocalMode();
+      setStaticPreview(local);
+      setBrowserAI(local && Boolean(s.route?.configured));
       setStatus(s);
       setPrefs((p) => p ?? s.preferences);
       return s;
@@ -61,8 +67,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [refreshStatus]);
 
   const value = useMemo<AppContextValue>(
-    () => ({ status, prefs: prefs ?? fallbackPrefs, staticPreview, refreshStatus, savePrefs, toast, toasts, dismissToast }),
-    [status, prefs, staticPreview, refreshStatus, savePrefs, toast, toasts, dismissToast]
+    () => ({ status, prefs: prefs ?? fallbackPrefs, staticPreview, browserAI, refreshStatus, savePrefs, toast, toasts, dismissToast }),
+    [status, prefs, staticPreview, browserAI, refreshStatus, savePrefs, toast, toasts, dismissToast]
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

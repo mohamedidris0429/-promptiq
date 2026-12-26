@@ -26,7 +26,7 @@ interface Params {
 
 /** Shared generate / transform workflow for text-based modules. */
 export function useWorkflow({ endpoint, buildPayload }: Params) {
-  const { staticPreview } = useApp();
+  const { staticPreview, browserAI } = useApp();
   const [loading, setLoading] = useState(false);
   const [activeAction, setActiveAction] = useState<'new' | TransformAction | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -46,8 +46,8 @@ export function useWorkflow({ endpoint, buildPayload }: Params) {
         previousOutput: action === 'new' ? '' : result?.output || '',
       });
 
-      // Static preview: build the result in the browser and save it in local storage.
-      if (staticPreview) {
+      // Static preview without a provider: build the result from local templates.
+      if (staticPreview && !browserAI) {
         const module = moduleFromEndpoint(endpoint, payload);
         const inputText = String(payload.input ?? '');
         const language = String(payload.language ?? 'auto');
@@ -104,7 +104,7 @@ export function useWorkflow({ endpoint, buildPayload }: Params) {
       setLoading(false);
       setActiveAction(null);
     }
-  }, [endpoint, buildPayload, result, staticPreview]);
+  }, [endpoint, buildPayload, result, staticPreview, browserAI]);
 
   const updateOutput = useCallback((text: string) => {
     setResult((r) => (r ? { ...r, output: text } : r));

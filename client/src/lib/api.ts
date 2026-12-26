@@ -1,3 +1,12 @@
+import { localApi, isLocalMode, setLocalMode } from './localApi';
+
+// Known static-only hosts cannot run the Node backend. Start in browser mode at
+// once so the site makes no failing /api requests on load.
+const STATIC_ONLY_HOST = /(^|\.)(web\.app|firebaseapp\.com|github\.io|netlify\.app|vercel\.app|pages\.dev)$/i;
+if (typeof window !== 'undefined' && STATIC_ONLY_HOST.test(window.location.hostname)) {
+  setLocalMode(true);
+}
+
 export interface ApiErrorShape {
   code: string;
   message: string;
@@ -20,19 +29,78 @@ export class ApiError extends Error {
 async function parseError(res: Response): Promise<ApiError> {
   let body: any = null;
   try { body = await res.json(); } catch { /* not JSON */ }
+  // Static hosting (for example Firebase without the cloud function) answers
+  // /api/* with a plain HTML 404. Treat that as "no backend" so the app shows
+  // demo mode instead of a form that can only fail.
+  if (!body && [404, 405, 501, 502, 503, 504].includes(res.status)) {
+    return new ApiError(res.status, {
+      code: 'NO_BACKEND',
+      message: 'This is the static PROMPTIQ frontend preview. The backend server is not running on this URL, so AI features and saved data are not available here.',
+    });
+  }
   const err = body?.error || { code: 'HTTP_' + res.status, message: `Request failed (${res.status}).` };
   return new ApiError(res.status, err);
 }
 
+function toLocal<T>(method: string, path: string, body: any, form?: FormData): Promise<T> {
+  return localApi(method, path, body, form).then(
+    (out) => out as T,
+    (err: any) => {
+      throw new ApiError(Number(err?.status) || 400, {
+        code: err?.code || 'ERROR',
+        message: err?.message || 'Request failed.',
+        detail: err?.detail || undefined,
+      });
+    }
+  );
+}
+
+/** True when the PROMPTIQ backend answers /api/health with JSON. */
+export async function probeBackend(): Promise<boolean> {
+  try {
+    const res = await fetch('/api/health', { headers: { Accept: 'application/json' } });
+    if (!res.ok) return false;
+    if (!(res.headers.get('content-type') || '').includes('application/json')) return false;
+    const data = await res.json().catch(() => null);
+    return Boolean(data?.ok);
+  } catch {
+    return false;
+  }
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const method = (options.method || 'GET').toUpperCase();
+  let parsedBody: any = undefined;
+  let form: FormData | undefined;
+  if (options.body instanceof FormData) form = options.body;
+  else if (typeof options.body === 'string') {
+    try { parsedBody = JSON.parse(options.body); } catch { parsedBody = undefined; }
+  }
+
+  // No backend yet: answer in this browser (provider settings, history, AI calls).
+  if (isLocalMode()) return toLocal<T>(method, path, parsedBody, form);
+
   let res: Response;
   try {
     res = await fetch(`/api${path}`, options);
   } catch {
-    throw new ApiError(0, { code: 'NETWORK_ERROR', message: 'Cannot reach the PROMPTIQ server. Check that it is running and try again.' });
+    setLocalMode(true);
+    return toLocal<T>(method, path, parsedBody, form);
   }
-  if (!res.ok) throw await parseError(res);
+  if (!res.ok) {
+    const err = await parseError(res);
+    if (err.code === 'NO_BACKEND') {
+      setLocalMode(true);
+      return toLocal<T>(method, path, parsedBody, form);
+    }
+    throw err;
+  }
   const ct = res.headers.get('content-type') || '';
+  // A static host may answer /api/* with index.html (200 HTML). Treat that as no backend.
+  if (ct.includes('text/html')) {
+    setLocalMode(true);
+    return toLocal<T>(method, path, parsedBody, form);
+  }
   if (ct.includes('application/json')) return res.json() as Promise<T>;
   return (await res.blob()) as unknown as T;
 }

@@ -3,10 +3,11 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Sparkles, Mic, ImageIcon, ClipboardList, Rocket, BookOpenText,
   History, Bookmark, KeyRound, HelpCircle, Menu, X, CheckCircle2, AlertCircle, Info, Settings2,
-  Compass, Hammer, MessageSquareCode, Puzzle, LogIn, LogOut, UserCircle,
+  Compass, Hammer, MessageSquareCode, Puzzle, LogIn, LogOut, UserCircle, Download,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
+import { APP_VERSION, fetchLatestRelease, isNewerVersion } from '../lib/updateCheck';
 import { CommandPalette } from './CommandPalette';
 import { cx } from './ui';
 
@@ -43,9 +44,10 @@ function Brand() {
 }
 
 function ProviderChip() {
-  const { status, staticPreview } = useApp();
+  const { status, staticPreview, browserAI } = useApp();
   const navigate = useNavigate();
   const configured = status?.route.configured;
+  const demo = staticPreview && !configured;
   return (
     <button
       onClick={() => navigate('/settings')}
@@ -56,12 +58,18 @@ function ProviderChip() {
           : 'border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/15 text-amber-200'
       )}
     >
-      {staticPreview
+      {demo
         ? <Sparkles className="w-4 h-4 shrink-0 text-olive" />
         : configured ? <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-300" /> : <Settings2 className="w-4 h-4 shrink-0" />}
       <span className="min-w-0">
-        <span className="block font-medium truncate">{staticPreview ? 'Demo mode' : configured ? status?.route.provider : 'No AI provider yet'}</span>
-        <span className="block text-[10px] opacity-80 truncate">{staticPreview ? 'Built in your browser' : configured ? status?.route.chatModel : 'Tap to set up an API key'}</span>
+        <span className="block font-medium truncate">{demo ? 'Demo mode' : configured ? status?.route.provider : 'No AI provider yet'}</span>
+        <span className="block text-[10px] opacity-80 truncate">
+          {demo
+            ? 'Built in your browser'
+            : configured
+              ? `${browserAI ? 'Browser key · ' : ''}${status?.route.chatModel}`
+              : 'Tap to set up an API key'}
+        </span>
       </span>
     </button>
   );
@@ -136,6 +144,37 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
+function UpdateBanner() {
+  const [info, setInfo] = useState<{ tag: string; downloadUrl: string } | null>(null);
+  const [dismissed, setDismissed] = useState(() => sessionStorage.getItem('promptiq-update-dismissed') === '1');
+  useEffect(() => {
+    if (dismissed) return;
+    let cancelled = false;
+    fetchLatestRelease().then((r) => {
+      if (cancelled || !r) return;
+      if (isNewerVersion(APP_VERSION, r.tag)) setInfo({ tag: r.tag, downloadUrl: r.downloadUrl });
+    });
+    return () => { cancelled = true; };
+  }, [dismissed]);
+  if (dismissed || !info) return null;
+  return (
+    <div role="status" className="fixed top-3 left-1/2 -translate-x-1/2 z-[80] max-w-[min(640px,calc(100vw-2rem))] w-full">
+      <div className="rounded-2xl border border-[#85866a]/40 bg-white px-4 py-3 shadow-[0_8px_24px_rgba(23,23,23,0.12)] flex items-center gap-3 text-sm text-charcoal">
+        <Download className="w-4 h-4 shrink-0 text-olive" />
+        <span className="flex-1">A new version ({info.tag}) is available.</span>
+        <a href={info.downloadUrl} target="_blank" rel="noopener noreferrer" className="shrink-0 rounded-lg bg-[#85866a] text-white px-3 py-1.5 text-xs font-medium hover:opacity-90">Download</a>
+        <button
+          onClick={() => { sessionStorage.setItem('promptiq-update-dismissed', '1'); setDismissed(true); }}
+          className="shrink-0 text-slate-400 hover:text-charcoal p-1"
+          aria-label="Dismiss update notice"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function ToastHost() {
   const { toasts, dismissToast } = useApp();
   if (!toasts.length) return null;
@@ -163,7 +202,7 @@ function ToastHost() {
 export function Layout({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const location = useLocation();
-  const { staticPreview } = useApp();
+  const { staticPreview, browserAI } = useApp();
 
   useEffect(() => { setOpen(false); }, [location.pathname]);
   useEffect(() => {
@@ -213,7 +252,10 @@ export function Layout({ children }: { children: ReactNode }) {
             <div className="mx-auto w-full max-w-6xl rounded-2xl border border-[#e3d5b5] bg-[#f7efdd]/80 backdrop-blur px-4 py-3 shadow-[0_1px_2px_rgba(23,23,23,0.03),0_10px_24px_-18px_rgba(120,90,40,0.35)] flex items-start gap-2.5 text-sm text-[#6b4e1f]">
               <AlertCircle className="w-4 h-4 mt-0.5 shrink-0 text-[#9c7a3a]" />
               <p className="leading-relaxed">
-                <strong className="font-semibold">This is the static frontend preview only.</strong> AI features need the full backend server.
+                <strong className="font-semibold">This site has no backend (browser mode).</strong>{' '}
+                {browserAI
+                  ? 'Your API key stays in this browser and requests go straight to your provider.'
+                  : 'Add a provider key in API Settings to use real AI in this browser, or use the demo templates.'}
               </p>
             </div>
           </div>
@@ -222,6 +264,7 @@ export function Layout({ children }: { children: ReactNode }) {
           {children}
         </div>
       </main>
+      <UpdateBanner />
       <ToastHost />
       <CommandPalette />
     </div>

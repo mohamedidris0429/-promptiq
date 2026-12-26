@@ -7,13 +7,14 @@ import { api, type FetchModelsResult, type ProviderItem, type ProviderModel, typ
 import { useApp } from '../context/AppContext';
 import { Alert, Badge, Button, Card, Field, PageHeader, Select, inputClass, cx } from '../components/ui';
 
-interface Preset { label: string; name: string; baseUrl: string; note: string; tag?: string }
+interface Preset { label: string; name: string; baseUrl: string; note: string; tag?: string; browserOk?: boolean }
 
 // The first four stay visible. The rest open with "Show more providers".
+// browserOk: the provider allows direct calls from a web page (CORS).
 const MAIN_PRESETS: Preset[] = [
+  { label: 'Groq', name: 'Groq', baseUrl: 'https://api.groq.com/openai/v1', note: 'Very fast open models. Free key available.', tag: 'Fast', browserOk: true },
+  { label: 'OpenRouter', name: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', note: 'One key for many models', tag: 'Many', browserOk: true },
   { label: 'OpenAI', name: 'OpenAI', baseUrl: 'https://api.openai.com/v1', note: 'GPT models and a wide model list', tag: 'Popular' },
-  { label: 'Groq', name: 'Groq', baseUrl: 'https://api.groq.com/openai/v1', note: 'Very fast open models', tag: 'Fast' },
-  { label: 'OpenRouter', name: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', note: 'One key for many providers', tag: 'Many models' },
   { label: 'Ollama (local)', name: 'Ollama Local', baseUrl: 'http://127.0.0.1:11434/v1', note: 'Runs on your computer, no key', tag: 'Local' },
 ];
 
@@ -92,7 +93,7 @@ function StepBadge({ n, done }: { n: number; done?: boolean }) {
 type ModelFilter = 'all' | 'reasoning' | 'image' | 'text';
 
 export default function ApiSettings() {
-  const { refreshStatus, toast } = useApp();
+  const { refreshStatus, toast, staticPreview } = useApp();
   const [providers, setProviders] = useState<ProviderItem[]>([]);
   const [form, setForm] = useState<FormState>(EMPTY);
   const [formOpen, setFormOpen] = useState(false);
@@ -206,9 +207,12 @@ export default function ApiSettings() {
       setForm((f) => {
         const prev = new Map(f.models.map((m) => [m.id, m]));
         const merged = res.models.map((m) => prev.get(m.id) || m);
+        // Skip audio, speech and embedding models when picking the main chat model.
+        const notChat = /(whisper|tts|embed|rerank|moderation|audio|transcribe|speech|dall-e|imagen)/i;
+        const chatCandidates = merged.filter((m) => !notChat.test(m.id));
         const chatModel = merged.some((m) => m.id === f.chatModel)
           ? f.chatModel
-          : (merged.find((m) => m.reasoning && !m.image)?.id || merged.find((m) => !m.image)?.id || merged[0]?.id || f.chatModel);
+          : (chatCandidates.find((m) => m.reasoning && !m.image)?.id || chatCandidates.find((m) => !m.image)?.id || chatCandidates[0]?.id || merged[0]?.id || f.chatModel);
         const visionModel = merged.some((m) => m.id === f.visionModel)
           ? f.visionModel
           : (merged.find((m) => m.image)?.id || '');
@@ -300,7 +304,14 @@ export default function ApiSettings() {
       };
       if (form.id) await api.put(`/providers/${form.id}`, payload);
       else await api.post('/providers', payload);
-      toast(form.id ? 'Provider updated.' : 'Provider saved. API key is encrypted on the server.', 'success');
+      toast(
+        form.id
+          ? 'Provider updated.'
+          : staticPreview
+            ? 'Provider saved in this browser.'
+            : 'Provider saved. API key is encrypted on the server.',
+        'success'
+      );
       closeForm();
       await load();
       await refreshStatus();
@@ -335,7 +346,9 @@ export default function ApiSettings() {
     }
   }
 
-  const editingKeyHint = form.id ? 'Leave blank to keep the current stored key.' : 'Stored encrypted on the server. Never sent back to the browser.';
+  const editingKeyHint = form.id
+    ? (staticPreview ? 'Leave blank to keep the current key in this browser.' : 'Leave blank to keep the current stored key.')
+    : (staticPreview ? 'Stored in this browser only. It never goes to the PROMPTIQ site.' : 'Stored encrypted on the server. Never sent back to the browser.');
   const reasoningCount = form.models.filter((m) => m.reasoning).length;
   const imageCount = form.models.filter((m) => m.image).length;
 
@@ -370,6 +383,12 @@ export default function ApiSettings() {
       />
 
       {error && <Alert kind="error" onClose={() => setError(null)}>{error}</Alert>}
+
+      {staticPreview && (
+        <Alert kind="info">
+          Browser mode: this site has no backend. Your provider list and API key stay in this browser only, and requests go straight from this browser to the provider. Use a limited key. Start with <strong className="font-semibold">Groq</strong> or <strong className="font-semibold">OpenRouter</strong> (marked “Works in this browser”) — most other providers block browser calls. For encrypted key storage, run the full app locally.
+        </Alert>
+      )}
 
       {/* Active route — premium summary */}
       <Card className="overflow-hidden">
@@ -411,7 +430,7 @@ export default function ApiSettings() {
                 ['Reasoning model', (status.route as any).reasoningModel || 'Same as main model', Brain],
                 ['Image analysis', status.route.visionModel || 'Not configured', ImageIcon],
                 ['Speech-to-text', status.route.sttModel || 'Not configured', Settings2],
-                ['Text-to-speech', status.route.ttsModel || 'Not configured', Settings2],
+                ['Text-to-speech', staticPreview ? 'Browser voice' : (status.route.ttsModel || 'Not configured'), Settings2],
               ].map(([k, v, Icon]: any) => (
                 <div key={k} className="rounded-xl bg-white/80 border border-line p-2.5 backdrop-blur-sm">
                   <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-slate-500"><Icon className="w-3 h-3" /> {k}</div>
@@ -468,6 +487,11 @@ export default function ApiSettings() {
                     {p.tag && <Badge className="shrink-0 bg-ink-950 text-slate-500 border-line text-[10px]">{p.tag}</Badge>}
                   </div>
                   <div className="text-[11px] text-slate-500 mt-2 leading-snug">{p.note}</div>
+                  {staticPreview && p.browserOk && (
+                    <div className="mt-1.5 inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-700">
+                      <CheckCircle2 className="w-3 h-3" /> Works in this browser
+                    </div>
+                  )}
                   <div className="text-[10px] text-slate-400 mt-1 truncate">{p.baseUrl}</div>
                 </button>
               ))}
@@ -746,7 +770,7 @@ export default function ApiSettings() {
                     <input className={inputClass} value={form.sttModel} onChange={(e) => patch({ sttModel: e.target.value })}
                       placeholder="Model for /audio/transcriptions" spellCheck={false} />
                   </Field>
-                  <Field label="Text-to-speech model (optional)" hint="Used by Read Aloud and spoken replies through /audio/speech.">
+                  <Field label="Text-to-speech model (optional)" hint={staticPreview ? 'Browser mode reads answers with the browser voice. This field is used only in the local server app.' : 'Used by Read Aloud and spoken replies through /audio/speech.'}>
                     <input className={inputClass} value={form.ttsModel} onChange={(e) => patch({ ttsModel: e.target.value })}
                       placeholder="Model for /audio/speech" spellCheck={false} />
                   </Field>
@@ -850,46 +874,26 @@ export default function ApiSettings() {
           <summary className="flex items-center gap-2 text-sm font-semibold text-charcoal cursor-pointer select-none">
             <ShieldCheck className="w-4 h-4 text-emerald-600" /> How your API key is protected
           </summary>
-          <ul className="text-xs text-slate-500 space-y-1.5 list-disc pl-5 mt-3">
-            <li>Keys are stored encrypted (AES-256-GCM) in the local SQLite database. The encryption key stays on the server in <code className="text-charcoal">data/.secret.key</code> (or the <code className="text-charcoal">PROMPTIQ_ENCRYPTION_KEY</code> environment variable).</li>
-            <li>The browser only ever sees a masked value such as <code className="text-charcoal">••••••••1234</code>.</li>
-            <li>All AI requests are sent from the backend to the Base URL you configure. Keys are never logged.</li>
-            <li>Deleting a provider removes its stored key from the database.</li>
-            <li>Do not commit the <code className="text-charcoal">data/</code> folder to version control.</li>
-          </ul>
+          {staticPreview ? (
+            <ul className="text-xs text-slate-500 space-y-1.5 list-disc pl-5 mt-3">
+              <li>Browser mode: the key is stored in this browser only (localStorage). It is not encrypted and it never goes to the PROMPTIQ site.</li>
+              <li>Requests go from this browser straight to the provider you set.</li>
+              <li>The key field shows only a masked value such as <code className="text-charcoal">••••••••1234</code> after you save.</li>
+              <li>Use a limited key. Delete it in the provider console if this computer is shared.</li>
+              <li>Deleting a provider removes its stored key from this browser.</li>
+            </ul>
+          ) : (
+            <ul className="text-xs text-slate-500 space-y-1.5 list-disc pl-5 mt-3">
+              <li>Keys are stored encrypted (AES-256-GCM) in the local SQLite database. The encryption key stays on the server in <code className="text-charcoal">data/.secret.key</code> (or the <code className="text-charcoal">PROMPTIQ_ENCRYPTION_KEY</code> environment variable).</li>
+              <li>The browser only ever sees a masked value such as <code className="text-charcoal">••••••••1234</code>.</li>
+              <li>All AI requests are sent from the backend to the Base URL you configure. Keys are never logged.</li>
+              <li>Deleting a provider removes its stored key from the database.</li>
+              <li>Do not commit the <code className="text-charcoal">data/</code> folder to version control.</li>
+            </ul>
+          )}
         </details>
       </Card>
     </div>
   );
 }
 
-/** Static preview: API keys need the backend, so show a clear demo notice instead of the provider form. */
-export function DemoSettings() {
-  return (
-    <div className="space-y-6">
-      <PageHeader
-        title="API Settings"
-        subtitle="Demo mode is on for this static preview."
-        icon={<KeyRound className="w-5 h-5" />}
-      />
-      <Card className="p-5 sm:p-6 space-y-4">
-        <div className="flex items-start gap-3">
-          <div className="w-9 h-9 shrink-0 rounded-xl bg-ink-950 border border-line text-charcoal flex items-center justify-center">
-            <Globe className="w-4 h-4" />
-          </div>
-          <div>
-            <div className="text-sm font-semibold text-charcoal">API Settings need the full backend server</div>
-            <p className="text-sm text-slate-400 leading-relaxed mt-1">
-              This published site is the static frontend preview only. It cannot store API keys or call AI providers. In demo mode, PROMPTIQ builds results from local templates in your browser and saves them in this browser.
-            </p>
-          </div>
-        </div>
-        <ul className="text-sm text-slate-400 space-y-2 list-disc pl-5">
-          <li>Prompt Generator, Project Architect, Project Planner, App Development and Research Assistant give demo template results.</li>
-          <li>Prompt History and Saved Prompts stay in this browser only. They are not sent anywhere.</li>
-          <li>Real AI results need the full PROMPTIQ server with your own OpenAI-compatible provider and API key.</li>
-        </ul>
-      </Card>
-    </div>
-  );
-}

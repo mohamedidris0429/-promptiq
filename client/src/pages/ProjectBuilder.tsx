@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Hammer, Play, Pause, RotateCcw, XCircle, Download, FileCode, Terminal, Bug, ShieldAlert,
-  CheckCircle2, Circle, Loader2, MinusCircle, Info, Trash2, Smartphone, Globe2, ListChecks, Clock, Eye,
+  CheckCircle2, Circle, Loader2, MinusCircle, Info, Trash2, Smartphone, Globe2, ListChecks, Clock, Eye, Compass,
 } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
 import { useApp } from '../context/AppContext';
@@ -116,7 +116,7 @@ function Section({ title, icon, children, defaultOpen = false, count }: { title:
 }
 
 export default function ProjectBuilderPage() {
-  const { toast, status: aiStatus } = useApp();
+  const { toast, status: aiStatus, staticPreview } = useApp();
   const [idea, setIdea] = useState('');
   const [constraints, setConstraints] = useState('');
   const [showConstraints, setShowConstraints] = useState(false);
@@ -155,9 +155,10 @@ export default function ProjectBuilderPage() {
   }, []);
 
   useEffect(() => {
+    if (staticPreview) return; // no backend on the published site
     api.get<{ capabilities: Capabilities }>('/builder/capabilities').then((r) => setCaps(r.capabilities)).catch(() => { /* shown as unknown */ });
     loadJobs();
-  }, [loadJobs]);
+  }, [loadJobs, staticPreview]);
 
   // Real polling only while a job is active. No fake progress timers.
   useEffect(() => {
@@ -258,6 +259,39 @@ export default function ProjectBuilderPage() {
   const planReady = job?.status === 'awaiting_approval';
   const apkArtifact = (details?.artifacts || []).find((a) => a.kind === 'apk');
   const archiveExt = result.archive?.format === 'tar.gz' ? 'tar.gz' : 'zip';
+
+  // The published static site has no backend, so the Builder cannot run here.
+  if (staticPreview) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          icon={<Hammer className="w-5 h-5" />}
+          title="AI Project Builder"
+          subtitle="One idea becomes a planned, coded and tested project, with a real source archive and APK."
+        />
+        <Card className="p-6 sm:p-8 text-center">
+          <div className="mx-auto w-12 h-12 rounded-2xl bg-ink-950 border border-line flex items-center justify-center mb-4">
+            <Hammer className="w-5 h-5 text-slate-400" />
+          </div>
+          <h2 className="font-display text-xl font-semibold text-charcoal">This tool runs in the local desktop app only</h2>
+          <p className="text-sm text-slate-500 mt-2 max-w-xl mx-auto leading-relaxed">
+            The AI Project Builder writes real files, runs tests and builds Android APKs on your computer. The published website has no backend, so this tool is switched off here.
+          </p>
+          <p className="text-sm text-slate-500 mt-2 max-w-xl mx-auto leading-relaxed">
+            On this site, use <strong className="text-charcoal">Project Architect</strong> for a full engineering blueprint, or <strong className="text-charcoal">Prompt Generator</strong> for a ready-to-use prompt.
+          </p>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+            <a href="/architect" className="inline-flex items-center gap-2 rounded-xl bg-softblack hover:bg-[#2d2d2d] px-4 py-2.5 text-sm font-medium text-white transition-colors">
+              <Compass className="w-4 h-4" /> Open Project Architect
+            </a>
+            <a href="/" className="inline-flex items-center gap-2 rounded-xl border border-ink-600 bg-white hover:bg-[#fbfaf7] px-4 py-2.5 text-sm font-medium text-charcoal transition-colors">
+              Back to Home
+            </a>
+          </div>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

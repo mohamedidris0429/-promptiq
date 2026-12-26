@@ -96,6 +96,8 @@ export function demoCreate(input: {
   language: string;
   mode: string;
   meta: ResultMeta | null;
+  model?: string;
+  providerName?: string;
 }): PromptItem {
   const items = readAll();
   const now = new Date().toISOString();
@@ -107,8 +109,8 @@ export function demoCreate(input: {
     output: input.output,
     language: input.language,
     mode: input.mode,
-    model: DEMO_MODEL,
-    providerName: DEMO_PROVIDER,
+    model: input.model || DEMO_MODEL,
+    providerName: input.providerName || DEMO_PROVIDER,
     isSaved: false,
     createdAt: now,
     updatedAt: now,
@@ -120,7 +122,7 @@ export function demoCreate(input: {
   return strip(record);
 }
 
-export function demoUpdate(id: number, patch: { output?: string; isSaved?: boolean }): { item: PromptItem } | null {
+export function demoUpdate(id: number, patch: { output?: string; isSaved?: boolean; meta?: ResultMeta | null }): { item: PromptItem } | null {
   const items = readAll();
   const record = items.find((item) => item.id === id);
   if (!record) return null;
@@ -129,9 +131,17 @@ export function demoUpdate(id: number, patch: { output?: string; isSaved?: boole
     record.output = patch.output;
   }
   if (typeof patch.isSaved === 'boolean') record.isSaved = patch.isSaved;
+  if (patch.meta !== undefined) record.meta = patch.meta;
   record.updatedAt = new Date().toISOString();
   writeAll(items);
   return { item: strip(record) };
+}
+
+export function demoVersion(id: number, versionId: number): { output: string } | null {
+  const record = readAll().find((item) => item.id === id);
+  if (!record) return null;
+  const version = record.versions.find((v) => v.id === versionId);
+  return version ? { output: version.output } : null;
 }
 
 export function demoDelete(id: number): void {

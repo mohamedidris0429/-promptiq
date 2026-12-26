@@ -106,7 +106,7 @@ export default function Dashboard() {
 
       {!configured && (
         <SetupNeeded message={staticPreview
-          ? 'Demo mode: results are built in your browser from local templates, not AI. Saved prompts stay in this browser.'
+          ? 'Demo mode: results are built in your browser from local templates, not AI. Add a provider key in API Settings to use real AI in this browser.'
           : 'PROMPTIQ needs an AI provider to generate results. Add your OpenAI-compatible Base URL, API key and model.'} />
       )}
 
@@ -251,6 +251,7 @@ export default function Dashboard() {
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
           {MODULES.map(({ to, label, desc, icon: Icon }) => (
             <button key={to} onClick={() => navigate(to)}
+              title={to === '/builder' && staticPreview ? 'Runs in the local desktop app only' : undefined}
               className="group text-left rounded-2xl bg-white border border-line hover:border-ink-600 hover:-translate-y-0.5 hover:shadow-[0_1px_2px_rgba(23,23,23,0.04),0_18px_36px_-22px_rgba(23,23,23,0.35)] p-4 transition-all duration-200">
               <div className="flex items-start gap-3">
                 <div className="w-9 h-9 rounded-xl bg-softblack text-[#e8e2d4] flex items-center justify-center shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_6px_14px_-8px_rgba(23,23,23,0.5)] group-hover:bg-olive transition-colors"><Icon className="w-4 h-4" /></div>
@@ -259,7 +260,7 @@ export default function Dashboard() {
                     <span className="truncate">{label}</span>
                     <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-charcoal group-hover:translate-x-0.5 transition-all shrink-0" />
                   </div>
-                  <div className="text-xs text-slate-400 mt-0.5 leading-relaxed">{desc}</div>
+                  <div className="text-xs text-slate-400 mt-0.5 leading-relaxed">{to === '/builder' && staticPreview ? 'Local desktop app only' : desc}</div>
                 </div>
               </div>
             </button>

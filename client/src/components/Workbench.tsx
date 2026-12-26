@@ -66,7 +66,7 @@ export function Workbench({
 
       {!configured && (
         <SetupNeeded message={staticPreview
-          ? 'Demo mode: results are built in your browser from local templates, not AI. Saved prompts stay in this browser.'
+          ? 'Demo mode: results are built in your browser from local templates, not AI. Add a provider key in API Settings to use real AI in this browser.'
           : 'No AI provider is configured. Add an OpenAI-compatible API key to start.'} />
       )}
 

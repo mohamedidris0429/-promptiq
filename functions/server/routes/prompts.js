@@ -74,7 +74,7 @@ promptsRouter.put('/:id', (req, res) => {
   if (newOutput !== row.output) {
     db.prepare('INSERT INTO prompt_versions (prompt_id, output) VALUES (?, ?)').run(id, row.output);
     // Keep only the latest 10 versions per prompt.
-    db.exec(`DELETE FROM prompt_versions WHERE prompt_id = ${id} AND id NOT IN (SELECT id FROM prompt_versions WHERE prompt_id = ${id} ORDER BY id DESC LIMIT 10)`);
+    db.prepare('DELETE FROM prompt_versions WHERE prompt_id = ? AND id NOT IN (SELECT id FROM prompt_versions WHERE prompt_id = ? ORDER BY id DESC LIMIT 10)').run(id, id);
   }
   db.prepare("UPDATE prompts SET output = ?, title = ?, is_saved = ?, updated_at = datetime('now') WHERE id = ?")
     .run(newOutput, newTitle, newSaved, id);

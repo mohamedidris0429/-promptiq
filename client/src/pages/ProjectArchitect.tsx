@@ -123,7 +123,7 @@ export default function ArchitectPage() {
       />
 
       {!configured && <SetupNeeded message={staticPreview
-        ? 'Demo mode: a short blueprint is built in your browser from a local template, not AI. Saved blueprints stay in this browser.'
+        ? 'Demo mode: a short blueprint is built in your browser from a local template, not AI. Add a provider key in API Settings to use real AI in this browser.'
         : 'No AI provider is configured. Add an OpenAI-compatible provider in API Settings to generate a real blueprint.'} />}
 
       {/* Input */}

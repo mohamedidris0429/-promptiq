@@ -47,7 +47,7 @@ const GUIDE_KEY = 'promptiq-studio-guide-dismissed';
 type StudioDialog = Omit<ConfirmDialogProps, 'onCancel'>;
 
 export default function PromptStudioPage() {
-  const { staticPreview, toast } = useApp();
+  const { staticPreview, browserAI, toast } = useApp();
   const [sessions, setSessions] = useState<StudioSession[]>(() => studioList());
   const [activeId, setActiveId] = useState<string | null>(() => studioList()[0]?.id || null);
   const [projects, setProjects] = useState(() => projectList());
@@ -397,7 +397,7 @@ export default function PromptStudioPage() {
       let prompt: string;
       let stepsNote: string;
 
-      if (staticPreview) {
+      if (staticPreview && !browserAI) {
         prompt = buildStudioPrompt({ messages, settings, previousPrompt, pluginInstructions: pluginNotes, projectContext });
         prompt = `${previousPrompt ? '> Demo mode: local refinement of the previous draft. Not AI output.' : '> Demo mode: built in your browser from a local template. Not AI output.'}\n\n${prompt}`;
         const templateLabel = STUDIO_TEMPLATES.find((t) => t.id === settings.template)?.label || 'General';
@@ -623,7 +623,7 @@ export default function PromptStudioPage() {
 
       <div className="flex flex-wrap items-center gap-2">
         <Badge className="bg-white text-slate-400 border-line">
-          <Sparkles className="w-3 h-3 text-olive" /> {staticPreview ? 'Demo mode — local template builder, not AI' : 'Connected to your AI provider'}
+          <Sparkles className="w-3 h-3 text-olive" /> {staticPreview && !browserAI ? 'Demo mode — local template builder, not AI' : 'Connected to your AI provider'}
         </Badge>
         <Badge className="bg-white text-slate-400 border-line"><Layers className="w-3 h-3 text-olive" /> {sessions.length} session(s)</Badge>
         <Badge className="bg-white text-slate-400 border-line"><FolderKanban className="w-3 h-3 text-olive" /> {projects.length} project(s)</Badge>
