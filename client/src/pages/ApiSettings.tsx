@@ -181,7 +181,17 @@ export default function ApiSettings() {
 
   function validate(): string | null {
     if (!form.name.trim()) return 'Enter a display name for this provider.';
-    if (!/^https?:\/\//i.test(form.baseUrl.trim())) return 'Base URL must start with http:// or https:// (for example https://api.openai.com/v1).';
+    const baseUrl = form.baseUrl.trim();
+    if (!/^https?:\/\/[^\s]+$/i.test(baseUrl)) return 'Base URL must start with https:// (or http:// for a local server) and have no spaces. Example: https://api.groq.com/openai/v1.';
+    try {
+      const u = new URL(baseUrl);
+      if (u.username || u.password) return 'Remove the username and password from the Base URL. Put the API key in the API key field instead.';
+      if (u.protocol === 'http:' && window.location.protocol === 'https:' && !/^(localhost|127\.0\.0\.1|\[::1\])$/i.test(u.hostname)) {
+        return 'This page is secure (HTTPS), so the browser blocks an http:// provider URL. Use an https:// Base URL.';
+      }
+    } catch {
+      return 'Enter a valid Base URL, for example https://api.groq.com/openai/v1.';
+    }
     if (!form.chatModel.trim()) return 'Fetch the models and pick a main model, or type a model name.';
     if (!form.id && !form.apiKey.trim()) return 'Enter the API key for this provider, or leave it empty only if the endpoint needs no key (for example local Ollama).';
     return null;

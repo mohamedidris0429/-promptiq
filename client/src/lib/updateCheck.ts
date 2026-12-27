@@ -34,7 +34,15 @@ export async function fetchLatestRelease(): Promise<ReleaseInfo | null> {
     const tag = String(data.tag_name || '');
     const assets = Array.isArray(data.assets) ? data.assets : [];
     const apk = assets.find((a: any) => String(a.name || '').toLowerCase().endsWith('.apk'));
-    const downloadUrl = apk?.browser_download_url || assets[0]?.browser_download_url || data.html_url;
+    const rawDownload = apk?.browser_download_url || assets[0]?.browser_download_url || data.html_url;
+    // Only open release links hosted on GitHub over HTTPS. Anything else falls back to the release page.
+    let safeUrl = `https://github.com/${REPO}/releases`;
+    try {
+      const parsed = new URL(String(rawDownload || ''));
+      if (parsed.protocol === 'https:' && /(^|\.)github\.com$/i.test(parsed.hostname)) safeUrl = parsed.toString();
+      else if (parsed.protocol === 'https:' && /(^|\.)githubusercontent\.com$/i.test(parsed.hostname)) safeUrl = parsed.toString();
+    } catch { /* keep fallback */ }
+    const downloadUrl = safeUrl;
     return {
       tag,
       title: String(data.name || tag),

@@ -14,6 +14,17 @@ export const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', CLOUD_MODE ? 1 : 'loopback');
 
+// Local desktop mode only listens on loopback. Reject requests with another Host
+// header so a web page cannot reach the local API through DNS rebinding.
+if (!CLOUD_MODE) {
+  const LOCAL_HOSTS = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i;
+  app.use((req, res, next) => {
+    const host = String(req.headers.host || '');
+    if (!host || LOCAL_HOSTS.test(host)) return next();
+    res.status(403).json({ error: { code: 'BAD_HOST', message: 'Requests must use localhost or 127.0.0.1 in the local app.' } });
+  });
+}
+
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {

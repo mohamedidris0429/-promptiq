@@ -55,7 +55,7 @@ function parseModels(raw: unknown): ProviderModel[] {
   const seen = new Set<string>();
   const out: ProviderModel[] = [];
   for (const item of arr) {
-    const id = typeof item === 'string' ? item.trim() : String(item?.id || '').trim();
+    const id = (typeof item === 'string' ? item.trim() : String(item?.id || '').trim()).slice(0, 200);
     if (!id || seen.has(id)) continue;
     seen.add(id);
     out.push({
@@ -155,30 +155,50 @@ export function getActiveProvider(): StoredProvider & { apiKey: string } {
 
 function validateBaseUrl(baseUrl: string): string {
   const clean = String(baseUrl || '').trim().replace(/\/+$/, '');
-  if (!/^https?:\/\//i.test(clean)) {
-    throw new AppError('Base URL must start with http:// or https://', { code: 'BAD_BASE_URL' });
+  if (!clean) {
+    throw new AppError('Enter the provider Base URL, for example https://api.groq.com/openai/v1.', { code: 'BAD_BASE_URL' });
+  }
+  if (clean.length > 2048) throw new AppError('The Base URL is too long.', { code: 'BAD_BASE_URL' });
+  if (!/^https?:\/\/[^\s]+$/i.test(clean)) {
+    throw new AppError('Base URL must start with https:// (or http:// for a local server) and have no spaces.', { code: 'BAD_BASE_URL' });
+  }
+  let url: URL;
+  try {
+    url = new URL(clean);
+  } catch {
+    throw new AppError('Enter a valid Base URL, for example https://api.groq.com/openai/v1.', { code: 'BAD_BASE_URL' });
+  }
+  if (!url.hostname) throw new AppError('Enter a valid Base URL with a host name.', { code: 'BAD_BASE_URL' });
+  if (url.username || url.password) {
+    throw new AppError('Remove the username and password from the Base URL. Put the API key in the API key field instead.', { code: 'BAD_BASE_URL' });
+  }
+  if (url.protocol === 'http:' && typeof window !== 'undefined' && window.location.protocol === 'https:') {
+    const local = /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(url.hostname);
+    if (!local) {
+      throw new AppError('This page is secure (HTTPS), so the browser blocks an http:// provider URL. Use an https:// Base URL.', { code: 'BAD_BASE_URL' });
+    }
   }
   return clean;
 }
 
 function buildProvider(input: any, existing?: StoredProvider) {
   const baseUrl = validateBaseUrl(input.baseUrl);
-  const name = String(input.name || '').trim() || 'My Provider';
+  const name = String(input.name || '').trim().slice(0, 80) || 'My Provider';
   const providerId = slugifyProviderId(input.providerId || input.slug) || slugifyProviderId(name) || 'custom-provider';
-  const apiType = String(input.apiType || '').trim() === 'openai' ? 'openai' : 'openai';
+  const apiType = 'openai';
   const models = parseModels(input.models);
-  const chatModel = String(input.chatModel || '').trim();
+  const chatModel = String(input.chatModel || '').trim().slice(0, 200);
   if (!chatModel) throw new AppError('A chat model name is required.', { code: 'BAD_MODEL' });
-  const apiKey = typeof input.apiKey === 'string' && input.apiKey.trim()
-    ? input.apiKey.trim()
-    : (existing?.apiKey || '');
+  const rawKey = typeof input.apiKey === 'string' ? input.apiKey.trim() : '';
+  if (rawKey.length > 4096) throw new AppError('The API key is too long. Paste only the key value.', { code: 'BAD_API_KEY' });
+  const apiKey = rawKey || existing?.apiKey || '';
   return {
     name, providerId, apiType, baseUrl, apiKey, models,
     chatModel,
-    visionModel: String(input.visionModel || '').trim(),
-    sttModel: String(input.sttModel || '').trim(),
-    ttsModel: String(input.ttsModel || '').trim(),
-    ttsVoice: String(input.ttsVoice || '').trim(),
+    visionModel: String(input.visionModel || '').trim().slice(0, 200),
+    sttModel: String(input.sttModel || '').trim().slice(0, 200),
+    ttsModel: String(input.ttsModel || '').trim().slice(0, 200),
+    ttsVoice: String(input.ttsVoice || '').trim().slice(0, 80),
   };
 }
 
@@ -263,10 +283,7 @@ export function routeSummary(): RouteSummary {
 interface ProviderCreds { baseUrl: string; apiKey?: string; name?: string; id?: number | string }
 
 function joinUrl(baseUrl: string, suffix: string): string {
-  const base = String(baseUrl || '').replace(/\/+$/, '');
-  if (!/^https?:\/\//i.test(base)) {
-    throw new AppError('The provider Base URL must start with http:// or https://', { code: 'BAD_BASE_URL' });
-  }
+  const base = validateBaseUrl(baseUrl);
   if (base.endsWith(suffix)) return base;
   return base + suffix;
 }
@@ -392,10 +409,7 @@ function resolveCreds(body: any): { baseUrl: string; apiKey?: string } {
     baseUrl = baseUrl || stored.baseUrl;
     apiKey = apiKey || stored.apiKey;
   }
-  if (!/^https?:\/\//i.test(baseUrl)) {
-    throw new AppError('Enter a valid Base URL that starts with http:// or https://', { code: 'BAD_BASE_URL' });
-  }
-  return { baseUrl, apiKey };
+  return { baseUrl: validateBaseUrl(baseUrl), apiKey };
 }
 
 export async function fetchModelsHandler(body: any): Promise<FetchModelsResult> {
