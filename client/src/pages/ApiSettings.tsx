@@ -14,6 +14,7 @@ interface Preset { label: string; name: string; baseUrl: string; note: string; t
 const MAIN_PRESETS: Preset[] = [
   { label: 'Groq', name: 'Groq', baseUrl: 'https://api.groq.com/openai/v1', note: 'Very fast open models. Free key available.', tag: 'Fast', browserOk: true },
   { label: 'OpenRouter', name: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', note: 'One key for many models', tag: 'Many', browserOk: true },
+  { label: 'Hugging Face', name: 'Hugging Face', baseUrl: 'https://router.huggingface.co/v1', note: 'Open models from many providers. Needs an HF token with Inference Providers access.', tag: 'Open models', browserOk: true },
   { label: 'OpenAI', name: 'OpenAI', baseUrl: 'https://api.openai.com/v1', note: 'GPT models and a wide model list', tag: 'Popular' },
   { label: 'Ollama (local)', name: 'Ollama Local', baseUrl: 'http://127.0.0.1:11434/v1', note: 'Runs on your computer, no key', tag: 'Local' },
 ];
@@ -226,10 +227,16 @@ export default function ApiSettings() {
         const preferred = chatCandidates.filter((m) => !m.image && knownChat.test(m.id));
         const pool = preferred.length ? preferred : chatCandidates;
         // Prefer a plain chat model (not reasoning, not image) for the main model.
+        // Try known reliable chat models first so the first save does not pick an exotic model.
         const plain = pool.filter((m) => !m.reasoning && !m.image);
+        const knownGood = [
+          'openai/gpt-oss-120b', 'openai/gpt-4.1-mini', 'meta-llama/Llama-3.3-70B-Instruct',
+          'Qwen/Qwen2.5-7B-Instruct', 'deepseek-ai/DeepSeek-V3.2', 'openai/gpt-4o-mini',
+        ];
+        const preferredPlain = knownGood.map((id) => plain.find((m) => m.id === id)).find(Boolean);
         const chatModel = merged.some((m) => m.id === f.chatModel)
           ? f.chatModel
-          : (plain[0]?.id || pool.find((m) => !m.image)?.id || pool[0]?.id || merged.find((m) => !m.image)?.id || merged[0]?.id || f.chatModel);
+          : (preferredPlain?.id || plain[0]?.id || pool.find((m) => !m.image)?.id || pool[0]?.id || merged.find((m) => !m.image)?.id || merged[0]?.id || f.chatModel);
         // Keep the chosen image model. Empty means "use the Main model".
         const visionModel = f.visionModel;
         return { ...f, models: merged, chatModel, visionModel };
@@ -402,7 +409,7 @@ export default function ApiSettings() {
 
       {staticPreview && (
         <Alert kind="info">
-          Browser mode: this site has no backend. Your provider list and API key stay in this browser only, and requests go straight from this browser to the provider. Use a limited key. Start with <strong className="font-semibold">Groq</strong> or <strong className="font-semibold">OpenRouter</strong> (marked “Works in this browser”) — most other providers block browser calls. For encrypted key storage, run the full app locally.
+          Browser mode: this site has no backend. Your provider list and API key stay in this browser only, and requests go straight from this browser to the provider. Use a limited key. Start with <strong className="font-semibold">Groq</strong>, <strong className="font-semibold">OpenRouter</strong> or <strong className="font-semibold">Hugging Face</strong> (marked “Works in this browser”) — most other providers block browser calls. For Hugging Face, create a token with “Make calls to Inference Providers” permission. For encrypted key storage, run the full app locally.
         </Alert>
       )}
 
