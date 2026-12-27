@@ -69,7 +69,7 @@ function parseModels(raw: unknown): ProviderModel[] {
 
 const REASONING_RE = /(^|[/_-])(o1|o3|o4|r1|reason|reasoner|reasoning|think|thinking|qwq|deepseek-r|magistral|gpt-5|gpt-6)([/_.-]|$)/i;
 const IMAGE_RE = /(gpt-4o|gpt-4\.1|gpt-4\.5|gpt-5|gpt-6|vision|4o|gemini|claude-(3|4)|sonnet|opus|llava|pixtral|qwen.*vl|qwen.*vision|internvl|moondream|minicpm-v|gemma-3|glm-4v|step-1v|o3|o4)/i;
-const TEXT_ONLY_RE = /(whisper|tts|embed|embedding|moderation|audio|realtime|dall-e|imagen|rerank|transcribe|speech|codex-mini)/i;
+const TEXT_ONLY_RE = /(whisper|tts|embed|embedding|moderation|audio|realtime|dall-e|imagen|rerank|transcribe|speech|codex-mini|guard|orpheus|classifier|stable-diffusion|sdxl)/i;
 
 export function guessCapabilities(id: string): { reasoning: boolean; image: boolean } {
   if (TEXT_ONLY_RE.test(id)) return { reasoning: false, image: false };

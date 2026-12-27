@@ -218,12 +218,16 @@ export default function ApiSettings() {
       setForm((f) => {
         const prev = new Map(f.models.map((m) => [m.id, m]));
         const merged = res.models.map((m) => prev.get(m.id) || m);
-        // Skip audio, speech and embedding models when picking the main chat model.
-        const notChat = /(whisper|tts|embed|rerank|moderation|audio|transcribe|speech|dall-e|imagen)/i;
+        // Skip audio, speech, embedding and safety models when picking the main chat model.
+        const notChat = /(whisper|tts|embed|rerank|moderation|audio|transcribe|speech|dall-e|imagen|guard|safeguard|orpheus|classifier|stable-diffusion|sdxl)/i;
         const chatCandidates = merged.filter((m) => !notChat.test(m.id));
+        // Prefer well-known chat model families so a helper model is not picked by mistake.
+        const knownChat = /(gpt-oss|llama-3|llama-4|qwen|deepseek|mistral|mixtral|gemma|gpt-4|gpt-5|gpt-6|claude|gemini|kimi|glm|command|granite|phi-)/i;
+        const preferred = chatCandidates.filter((m) => !m.image && knownChat.test(m.id));
+        const pool = preferred.length ? preferred : chatCandidates;
         const chatModel = merged.some((m) => m.id === f.chatModel)
           ? f.chatModel
-          : (chatCandidates.find((m) => m.reasoning && !m.image)?.id || chatCandidates.find((m) => !m.image)?.id || chatCandidates[0]?.id || merged[0]?.id || f.chatModel);
+          : (pool.find((m) => m.reasoning && !m.image)?.id || pool.find((m) => !m.image)?.id || pool[0]?.id || merged.find((m) => !m.image)?.id || merged[0]?.id || f.chatModel);
         const visionModel = merged.some((m) => m.id === f.visionModel)
           ? f.visionModel
           : (merged.find((m) => m.image)?.id || '');
@@ -260,7 +264,7 @@ export default function ApiSettings() {
   function autoDetectFlags() {
     const reasoningRe = /(^|[/:_-])(o[134](\b|[-:]|$)|reason|thinking|r1|qwq|deepseek-r|magistral|gpt-5)/i;
     const imageRe = /(vision|llava|florence|pixtral|llama-?4|qwen.*vl|gemma.*vision|internvl|molmo|image|gpt-4o|gpt-4\.1|claude|gemini|glm-4v|minicpm-v|janus)/i;
-    const textOnlyRe = /(whisper|tts|embed|rerank|moderation|audio|transcribe|dall-e|image-gen|stable-diffusion|flux|sdxl)/i;
+    const textOnlyRe = /(whisper|tts|embed|rerank|moderation|audio|transcribe|dall-e|image-gen|stable-diffusion|flux|sdxl|guard|safeguard|orpheus|classifier)/i;
     patch({
       models: form.models.map((m) => {
         if (textOnlyRe.test(m.id)) return { ...m, reasoning: false, image: false };
