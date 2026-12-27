@@ -147,15 +147,17 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 function UpdateBanner() {
   const [info, setInfo] = useState<{ tag: string; downloadUrl: string } | null>(null);
   const [dismissed, setDismissed] = useState(() => sessionStorage.getItem('promptiq-update-dismissed') === '1');
+  // The website is always the newest hosted build, so the APK update notice is only for the Android app.
+  const isNativeApp = typeof window !== 'undefined' && Boolean((window as any).Capacitor?.isNativePlatform?.() || (window as any).Capacitor?.getPlatform?.() === 'android');
   useEffect(() => {
-    if (dismissed) return;
+    if (dismissed || !isNativeApp) return;
     let cancelled = false;
     fetchLatestRelease().then((r) => {
       if (cancelled || !r) return;
       if (isNewerVersion(APP_VERSION, r.tag)) setInfo({ tag: r.tag, downloadUrl: r.downloadUrl });
     });
     return () => { cancelled = true; };
-  }, [dismissed]);
+  }, [dismissed, isNativeApp]);
   if (dismissed || !info) return null;
   return (
     <div role="status" className="fixed top-3 left-1/2 -translate-x-1/2 z-[80] max-w-[min(640px,calc(100vw-2rem))] w-full">

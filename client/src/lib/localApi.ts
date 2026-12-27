@@ -68,6 +68,15 @@ function savePrefs(patch: Record<string, unknown>): Preferences {
   next.maxRecordMs = clamp(next.maxRecordMs, 5000, 180000, 60000);
   next.speechRate = clamp(next.speechRate, 0.5, 2, 1);
   next.speechPitch = clamp(next.speechPitch, 0.5, 2, 1);
+  for (const key of ['voiceEnabled', 'autoSubmit', 'ttsEnabled'] as const) {
+    if (key in patch) next[key] = Boolean(patch[key]);
+  }
+  for (const key of ['language', 'sttLanguage', 'voiceName', 'speechLanguage'] as const) {
+    if (key in patch) next[key] = String(patch[key] ?? '').slice(0, 60);
+  }
+  if (typeof patch.mode === 'string' && ['quick', 'balanced', 'expert'].includes(patch.mode)) {
+    next.mode = patch.mode as Preferences['mode'];
+  }
   if (!['auto', 'server', 'browser'].includes(String(next.sttEngine))) next.sttEngine = 'auto';
   if (!['beginner', 'advanced'].includes(String(next.appDevLevel))) next.appDevLevel = 'beginner';
   try {

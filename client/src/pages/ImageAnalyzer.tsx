@@ -133,7 +133,7 @@ export default function ImageAnalyzer() {
           type="file"
           accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
           className="hidden"
-          onChange={(e: ChangeEvent<HTMLInputElement>) => acceptFile(e.target.files?.[0])}
+          onChange={(e: ChangeEvent<HTMLInputElement>) => { acceptFile(e.target.files?.[0]); e.target.value = ''; }}
         />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

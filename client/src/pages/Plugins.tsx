@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Puzzle, Plus, Pencil, Trash2, Search, CheckCircle2, X, Sparkles } from 'lucide-react';
 import {
   pluginList, pluginSetEnabled, pluginAdd, pluginUpdate, pluginDelete,
@@ -254,7 +255,7 @@ export default function PluginsPage() {
 
       <Card className="p-4 sm:p-5">
         <div className="text-xs text-slate-500 leading-relaxed">
-          <strong className="text-charcoal font-medium">How plugins work:</strong> open <a href="/studio" className="underline text-brand-200">Prompt Studio</a> and your enabled plugins show as chips above the message box. When you send a message, each matching plugin adds its instruction to the prompt. Plugins work in demo mode too. They are stored in this browser only.
+          <strong className="text-charcoal font-medium">How plugins work:</strong> open <Link to="/studio" className="underline text-brand-200">Prompt Studio</Link> and your enabled plugins show as chips above the message box. When you send a message, each matching plugin adds its instruction to the prompt. Plugins work in demo mode too. They are stored in this browser only.
         </div>
       </Card>
 

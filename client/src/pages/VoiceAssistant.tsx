@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { api, type GenerateResponse, type PromptItem } from '../lib/api';
 import { useApp } from '../context/AppContext';
+import { demoCreate, demoGenerate } from '../lib/demo';
 import { useTts } from '../hooks/useTts';
 import { ResultPanel, SetupNeeded, type TransformAction } from '../components/ResultPanel';
 import { Alert, Badge, Button, Card, PageHeader, Select, TextArea, cx } from '../components/ui';
@@ -63,7 +64,7 @@ function fmtDuration(ms: number) {
 
 export default function VoiceAssistant() {
   const location = useLocation();
-  const { prefs, status, savePrefs, toast } = useApp();
+  const { prefs, status, savePrefs, toast, staticPreview, browserAI } = useApp();
   const tts = useTts();
 
   const [voiceState, setVoiceState] = useState<VoiceState>('IDLE');
@@ -512,12 +513,21 @@ export default function VoiceAssistant() {
     setError(null);
     setState('THINKING');
     try {
-      const res = await api.post<GenerateResponse>('/ai/prompt/generate', {
-        input: text,
-        module: 'voice',
-        language: prefsRef.current?.language || 'auto',
-        mode: prefsRef.current?.mode || 'balanced',
-      });
+      const language = prefsRef.current?.language || 'auto';
+      const mode = prefsRef.current?.mode || 'balanced';
+      let res: GenerateResponse;
+      if (staticPreview && !browserAI) {
+        // Demo mode on the static site: build the answer from a local template, not AI.
+        const demo = demoGenerate({ module: 'voice', input: text, language, mode });
+        const item = demoCreate({
+          module: 'voice',
+          title: text.length > 70 ? `${text.slice(0, 70)}…` : text,
+          userInput: text, output: demo.output, language, mode, meta: demo.meta,
+        });
+        res = { output: demo.output, meta: demo.meta, promptId: item.id };
+      } else {
+        res = await api.post<GenerateResponse>('/ai/prompt/generate', { input: text, module: 'voice', language, mode });
+      }
       if (!mountedRef.current) return;
       if (res.needsClarification) {
         setError(`PROMPTIQ needs a little more detail: ${(res.questions || []).join(' ')}`);
@@ -545,21 +555,21 @@ export default function VoiceAssistant() {
     } finally {
       sendingRef.current = false;
     }
-  }, [cancelCapture, setMountedState, setState, startListening, stopPlayback, toast]);
+  }, [cancelCapture, setMountedState, setState, startListening, stopPlayback, toast, staticPreview, browserAI]);
 
   const transformResult = useCallback(async (action: TransformAction) => {
     if (!result || transformBusy) return;
     setTransformBusy(true);
     setError(null);
     try {
-      const res = await api.post<GenerateResponse>('/ai/prompt/generate', {
-        input: transcriptRef.current.trim() || 'Voice request',
-        module: 'voice',
-        language: prefsRef.current?.language || 'auto',
-        mode: prefsRef.current?.mode || 'balanced',
-        action,
-        previousOutput: result.output,
-      });
+      const language = prefsRef.current?.language || 'auto';
+      const mode = prefsRef.current?.mode || 'balanced';
+      const inputText = transcriptRef.current.trim() || 'Voice request';
+      const res: GenerateResponse = staticPreview && !browserAI
+        ? ({ ...demoGenerate({ module: 'voice', input: inputText, language, mode, action, previousOutput: result.output }), promptId: undefined } as GenerateResponse)
+        : await api.post<GenerateResponse>('/ai/prompt/generate', {
+            input: inputText, module: 'voice', language, mode, action, previousOutput: result.output,
+          });
       if (!mountedRef.current) return;
       const output = res.output || '';
       const pid = res.promptId ?? result.promptId;
@@ -571,7 +581,7 @@ export default function VoiceAssistant() {
     } finally {
       if (mountedRef.current) setTransformBusy(false);
     }
-  }, [result, transformBusy, setState]);
+  }, [result, transformBusy, setState, staticPreview, browserAI]);
 
   // Continuous mode ref sync
   useEffect(() => { continuousRef.current = continuous; }, [continuous]);

@@ -1,5 +1,7 @@
+import { Link } from 'react-router-dom';
 import { HelpCircle, Sparkles, Mic, ImageIcon, ClipboardList, ShieldCheck, AlertTriangle, Keyboard, Compass, Hammer, KeyRound } from 'lucide-react';
 import { Card, PageHeader, Badge } from '../components/ui';
+import { APP_VERSION } from '../lib/updateCheck';
 import { useApp } from '../context/AppContext';
 
 const MODULES = [
@@ -27,7 +29,7 @@ export default function Help() {
         {staticPreview ? (
           <>
             <ol className="text-sm text-slate-300 space-y-2 list-decimal pl-5">
-              <li>Open <a href="/settings" className="text-accent-300 underline font-medium">API Settings</a>. Pick <strong>Groq</strong> or <strong>OpenRouter</strong> (marked “Works in this browser”), paste your API key, press <strong>Fetch models</strong>, pick a main model, then press <strong>Save provider</strong>.</li>
+              <li>Open <Link to="/settings" className="text-accent-300 underline font-medium">API Settings</Link>. Pick <strong>Groq</strong> or <strong>OpenRouter</strong> (marked “Works in this browser”), paste your API key, press <strong>Fetch models</strong>, pick a main model, then press <strong>Save provider</strong>.</li>
               <li>Optional: add a vision model for the Image Analyzer, and a speech-to-text model (for example <code className="text-charcoal">whisper-large-v3-turbo</code>) for the Voice Assistant. Read Aloud uses your browser voice.</li>
               <li>Go to Home or Project Architect, type your idea, and press Generate.</li>
             </ol>
@@ -37,7 +39,7 @@ export default function Help() {
           </>
         ) : (
           <ol className="text-sm text-slate-300 space-y-2 list-decimal pl-5">
-            <li>Open <a href="/settings" className="text-accent-300 underline">API Settings</a> and add an OpenAI-compatible provider: Base URL, API key and a chat model name. Press <strong>Test connection</strong>, then <strong>Save</strong>.</li>
+            <li>Open <Link to="/settings" className="text-accent-300 underline">API Settings</Link> and add an OpenAI-compatible provider: Base URL, API key and a chat model name. Press <strong>Test connection</strong>, then <strong>Save</strong>.</li>
             <li>Optional: add a vision model for the Image Analyzer, a speech-to-text model for server transcription, and a text-to-speech model for server voices.</li>
             <li>Go to Home, type or speak your idea, and press Generate. For a full project blueprint, open Project Architect and enter one sentence.</li>
           </ol>
@@ -46,7 +48,7 @@ export default function Help() {
           <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-amber-200">
             <KeyRound className="w-3.5 h-3.5" />
             <span>Status: no provider is configured yet.</span>
-            <a href="/settings" className="underline font-medium">Add a provider key</a>
+            <Link to="/settings" className="underline font-medium">Add a provider key</Link>
           </div>
         )}
       </Card>
@@ -110,7 +112,7 @@ export default function Help() {
       </Card>
 
       <Card className="p-5 flex flex-wrap items-center gap-2 text-xs text-slate-400">
-        <Badge className="bg-ink-800 text-slate-300 border-ink-600">PROMPTIQ v1.3</Badge>
+        <Badge className="bg-ink-800 text-slate-300 border-ink-600">PROMPTIQ v{APP_VERSION}</Badge>
         <span>React + TypeScript + Tailwind frontend · {staticPreview ? 'browser mode (no backend; key and history stay in this browser)' : 'Node.js + Express backend · SQLite storage'} · OpenAI-compatible AI router.</span>
       </Card>
     </div>

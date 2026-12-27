@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode, type KeyboardEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { ArrowRight, Sparkles, Lightbulb } from 'lucide-react';
 import type { Language, Mode, ModuleName } from '../lib/api';
 import { LANGUAGE_OPTIONS, MODE_OPTIONS } from '../lib/options';
@@ -118,7 +119,7 @@ export function Workbench({
       {workflow.error && (
         <Alert kind="error" onClose={workflow.clearError}>
           {workflow.error}
-          {workflow.errorCode === 'NO_PROVIDER' && <> <a href="/settings" className="underline">Open API Settings</a></>}
+          {workflow.errorCode === 'NO_PROVIDER' && <> <Link to="/settings" className="underline">Open API Settings</Link></>}
         </Alert>
       )}
 

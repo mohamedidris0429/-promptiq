@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import {
@@ -233,7 +234,7 @@ export function SetupNeeded({ message }: { message: string }) {
   return (
     <Alert kind="warning">
       <span>{message} </span>
-      <a href="/settings" className="underline font-medium">Open API Settings</a>
+      <Link to="/settings" className="underline font-medium">Open API Settings</Link>
     </Alert>
   );
 }

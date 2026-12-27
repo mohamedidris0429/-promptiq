@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Compass, Sparkles, ArrowRight, Lightbulb, ShieldAlert, Clock, Info } from 'lucide-react';
 import type { Language, Mode } from '../lib/api';
 import { LANGUAGE_OPTIONS, MODE_OPTIONS } from '../lib/options';
@@ -205,7 +205,7 @@ export default function ArchitectPage() {
       {workflow.error && (
         <Alert kind="error" onClose={workflow.clearError}>
           {workflow.error}
-          {workflow.errorCode === 'NO_PROVIDER' && <> <a href="/settings" className="underline">Open API Settings</a></>}
+          {workflow.errorCode === 'NO_PROVIDER' && <> <Link to="/settings" className="underline">Open API Settings</Link></>}
         </Alert>
       )}
 

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Hammer, Play, Pause, RotateCcw, XCircle, Download, FileCode, Terminal, Bug, ShieldAlert,
   CheckCircle2, Circle, Loader2, MinusCircle, Info, Trash2, Smartphone, Globe2, ListChecks, Clock, Eye, Compass,
@@ -281,12 +282,12 @@ export default function ProjectBuilderPage() {
             On this site, use <strong className="text-charcoal">Project Architect</strong> for a full engineering blueprint, or <strong className="text-charcoal">Prompt Generator</strong> for a ready-to-use prompt.
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-            <a href="/architect" className="inline-flex items-center gap-2 rounded-xl bg-softblack hover:bg-[#2d2d2d] px-4 py-2.5 text-sm font-medium text-white transition-colors">
+            <Link to="/architect" className="inline-flex items-center gap-2 rounded-xl bg-softblack hover:bg-[#2d2d2d] px-4 py-2.5 text-sm font-medium text-white transition-colors">
               <Compass className="w-4 h-4" /> Open Project Architect
-            </a>
-            <a href="/" className="inline-flex items-center gap-2 rounded-xl border border-ink-600 bg-white hover:bg-[#fbfaf7] px-4 py-2.5 text-sm font-medium text-charcoal transition-colors">
+            </Link>
+            <Link to="/" className="inline-flex items-center gap-2 rounded-xl border border-ink-600 bg-white hover:bg-[#fbfaf7] px-4 py-2.5 text-sm font-medium text-charcoal transition-colors">
               Back to Home
-            </a>
+            </Link>
           </div>
         </Card>
       </div>

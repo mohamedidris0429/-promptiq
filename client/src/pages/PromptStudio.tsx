@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
+import { Link } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import {
@@ -874,7 +875,7 @@ export default function PromptStudioPage() {
                       {p.name}
                     </button>
                   ))}
-                  <a href="/plugins" className="text-[10.5px] underline text-brand-200 ml-1">Manage plugins</a>
+                  <Link to="/plugins" className="text-[10.5px] underline text-brand-200 ml-1">Manage plugins</Link>
                 </div>
 
                 {/* System instructions */}

@@ -1,8 +1,6 @@
 <div align="center">
 
-<img src="docs/screenshot-home.png" alt="PROMPTIQ Dashboard" width="100%">
-
-# ⚡ PROMPTIQ
+<h1>⚡ PROMPTIQ</h1>
 
 ### AI Prompt Studio — *Think · Plan · Build*
 
@@ -155,7 +153,6 @@ PROMPTIQ/
 ├── functions/       ☁️  Firebase Cloud Functions wrapper
 ├── scripts/         🔧 Build & deploy helpers
 ├── data/            🗄️  SQLite database (not committed)
-├── docs/            📸 Screenshots & assets
 └── release/         📦 Web + APK zip files (not committed)
 ```
 
@@ -210,9 +207,10 @@ npm run typecheck
 
 ## 📱 Android APK
 
-- `release/PROMPTIQ-debug.apk` is a debug build
+- `release/PROMPTIQ-v1.1.0-debug.apk` is the current debug build (also attached to the GitHub release)
 - The APK loads the hosted web site — **site updates apply without rebuilding the APK**
-- For GitHub release, upload `release/apk.zip` (contains only the APK)
+- Release builds: bump the version in `client/src/lib/updateCheck.ts`, `apk/package.json` and `apk/android/app/build.gradle`, rebuild the APK, tag the release and attach the APK
+- Inside the APK, an update banner checks the latest GitHub release and starts the APK download when you tap **Download**
 
 ---
 

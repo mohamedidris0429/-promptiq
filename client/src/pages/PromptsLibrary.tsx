@@ -231,7 +231,7 @@ export default function PromptsLibrary({ filter }: { filter: 'history' | 'saved'
             promptId={selected.id}
             isSaved={selected.isSaved}
             moduleLabel={MODULE_LABELS[selected.module] || selected.module}
-            onOutputChange={(text) => setSelected((s) => (s ? { ...s, output: text } : s))}
+            onOutputChange={(text) => { setSelected((s) => (s ? { ...s, output: text } : s)); void refreshDetail(selected.id); }}
             onSavedChange={(saved) => { setSelected((s) => (s ? { ...s, isSaved: saved } : s)); load(); }}
           />
           <Card className="p-4">
@@ -248,7 +248,7 @@ export default function PromptsLibrary({ filter }: { filter: 'history' | 'saved'
                 ))}
               </div>
             )}
-            <p className="text-[11px] text-slate-500 mt-2">After you apply an edit above, the version list refreshes when you reopen this item.</p>
+            <p className="text-[11px] text-slate-500 mt-2">Each time you apply an edit or a transform above, the old text appears here as a new version.</p>
           </Card>
         </div>
       ) : (

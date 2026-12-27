@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type KeyboardEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Mic, ImagePlus, Sparkles, ArrowRight, History, Bookmark, Clock, LayoutGrid,
   ClipboardList, Rocket, BookOpenText, ImageIcon, ChevronRight, Zap, Compass, Hammer, MessageSquareCode, Puzzle,
@@ -82,7 +82,6 @@ export default function Dashboard() {
 
   async function onTransform(action: TransformAction) {
     await workflow.run(action, { input: input.trim(), language, mode });
-    loadActivity();
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
@@ -162,7 +161,7 @@ export default function Dashboard() {
       {workflow.error && (
         <Alert kind="error" onClose={workflow.clearError}>
           {workflow.error}
-          {workflow.errorCode === 'NO_PROVIDER' && <> <a href="/settings" className="underline">Open API Settings</a></>}
+          {workflow.errorCode === 'NO_PROVIDER' && <> <Link to="/settings" className="underline">Open API Settings</Link></>}
         </Alert>
       )}
 

@@ -182,6 +182,7 @@ export default function ApiSettings() {
   function validate(): string | null {
     if (!form.name.trim()) return 'Enter a display name for this provider.';
     const baseUrl = form.baseUrl.trim();
+    if (baseUrl.length > 2048) return 'The Base URL is too long. Use only the API address, for example https://api.groq.com/openai/v1.';
     if (!/^https?:\/\/[^\s]+$/i.test(baseUrl)) return 'Base URL must start with https:// (or http:// for a local server) and have no spaces. Example: https://api.groq.com/openai/v1.';
     try {
       const u = new URL(baseUrl);
