@@ -225,12 +225,13 @@ export default function ApiSettings() {
         const knownChat = /(gpt-oss|llama-3|llama-4|qwen|deepseek|mistral|mixtral|gemma|gpt-4|gpt-5|gpt-6|claude|gemini|kimi|glm|command|granite|phi-)/i;
         const preferred = chatCandidates.filter((m) => !m.image && knownChat.test(m.id));
         const pool = preferred.length ? preferred : chatCandidates;
+        // Prefer a plain chat model (not reasoning, not image) for the main model.
+        const plain = pool.filter((m) => !m.reasoning && !m.image);
         const chatModel = merged.some((m) => m.id === f.chatModel)
           ? f.chatModel
-          : (pool.find((m) => m.reasoning && !m.image)?.id || pool.find((m) => !m.image)?.id || pool[0]?.id || merged.find((m) => !m.image)?.id || merged[0]?.id || f.chatModel);
-        const visionModel = merged.some((m) => m.id === f.visionModel)
-          ? f.visionModel
-          : (merged.find((m) => m.image)?.id || '');
+          : (plain[0]?.id || pool.find((m) => !m.image)?.id || pool[0]?.id || merged.find((m) => !m.image)?.id || merged[0]?.id || f.chatModel);
+        // Keep the chosen image model. Empty means "use the Main model".
+        const visionModel = f.visionModel;
         return { ...f, models: merged, chatModel, visionModel };
       });
       setModelQuery('');

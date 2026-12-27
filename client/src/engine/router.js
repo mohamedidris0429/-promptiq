@@ -7,16 +7,15 @@ import { getActiveProvider, chatCompletion } from '../lib/browserProvider';
  */
 export function resolveRoute(task) {
   const provider = getActiveProvider();
-  const models = Array.isArray(provider.models) ? provider.models : [];
   if (task === 'vision') {
-    const imageModel = models.find((m) => m.image)?.id || '';
-    const model = provider.visionModel || imageModel || provider.chatModel;
+    // Use the Image model when set; otherwise the Main model, as the settings page says.
+    const model = provider.visionModel || provider.chatModel;
     if (!model) {
       throw new AppError('No vision-capable model is configured. Add a vision model in API Settings.', {
         code: 'NO_VISION_MODEL',
       });
     }
-    return { provider, model, task, fallback: !provider.visionModel && !imageModel };
+    return { provider, model, task, fallback: !provider.visionModel };
   }
   if (task === 'stt') {
     if (!provider.sttModel) {
@@ -37,13 +36,7 @@ export function resolveRoute(task) {
   if (!provider.chatModel) {
     throw new AppError('No chat model is configured. Add a model in API Settings.', { code: 'NO_CHAT_MODEL' });
   }
-  const isTextTask = ['prompt', 'research', 'planner', 'coding'].includes(task);
-  if (isTextTask) {
-    const reasoningModel = models.find((m) => m.reasoning && m.id)?.id;
-    if (reasoningModel && !models.some((m) => m.reasoning && m.id === provider.chatModel)) {
-      return { provider, model: reasoningModel, task };
-    }
-  }
+  // Always use the Main model for prompt, research, planner and coding tasks.
   return { provider, model: provider.chatModel, task };
 }
 

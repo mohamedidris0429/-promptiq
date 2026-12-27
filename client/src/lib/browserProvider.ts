@@ -254,15 +254,11 @@ export function removeProvider(id: number): { providers: ProviderItem[] } {
 export function routeSummary(): RouteSummary {
   try {
     const p = getActiveProvider();
-    const models = Array.isArray(p.models) ? p.models : [];
-    const imageModel = models.find((m) => m.image)?.id || '';
-    const reasoningModel = models.find((m) => m.reasoning)?.id || '';
     return {
       configured: true,
       provider: p.name,
       chatModel: p.chatModel,
-      reasoningModel,
-      visionModel: p.visionModel || imageModel || (p.chatModel ? `${p.chatModel} (fallback)` : ''),
+      visionModel: p.visionModel || (p.chatModel ? `${p.chatModel} (fallback)` : ''),
       sttModel: p.sttModel,
       // Browser mode reads answers with the browser voice; server TTS is not used here.
       ttsModel: '',
